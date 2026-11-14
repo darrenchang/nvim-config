@@ -24,6 +24,39 @@ return {
       require('lazygit')
       vim.g.lazygit_use_custom_config_file_path = 1
       vim.g.lazygit_config_file_path = vim.fn.stdpath("config") .. '/extra/lazygit/config.yml'
+      -- LazyGitFilterCurrentFile doesn't pass -ucf, so also expose the config via env
+      vim.env.LG_CONFIG_FILE = vim.g.lazygit_config_file_path
+
+      -- Called by lazygit (os.edit / os.editAtLine) via `nvim --server $NVIM --remote-expr`.
+      -- Quit lazygit (which closes the float and returns to the previous window),
+      -- then open the file there.
+      local pending
+      local function open_pending()
+        if not pending then return end
+        local file, line = pending.file, pending.line
+        pending = nil
+        vim.cmd.edit(vim.fn.fnameescape(file))
+        if line and line > 0 then
+          pcall(vim.api.nvim_win_set_cursor, 0, { line, 0 })
+          vim.cmd('normal! zz')
+        end
+      end
+      vim.g.lazygit_on_exit_callback = function()
+        vim.schedule(open_pending)
+      end
+      _G.LazygitEdit = function(file, line)
+        pending = { file = file, line = tonumber(line) }
+        vim.schedule(function()
+          local buf = LAZYGIT_BUFFER
+          local chan = buf and vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].channel or 0
+          if chan > 0 then
+            vim.api.nvim_chan_send(chan, 'q')
+          else
+            open_pending()
+          end
+        end)
+        return ''
+      end
     end,
   },
   {
