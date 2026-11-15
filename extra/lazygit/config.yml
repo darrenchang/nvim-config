@@ -160,18 +160,12 @@ gui:
 # Config relating to git
 git:
   # See https://github.com/jesseduffield/lazygit/blob/master/docs/Custom_Pagers.md
-  pagers:
+  diffRenderers:
     - # Value of the --color arg in the git diff command. Some pagers want this to be set to 'always' and some want it set to 'never'
       colorArg: always
-      # e.g.
-      # diff-so-fancy
-      # delta --dark --paging=never
-      # ydiff -p cat -s --wrap --width={{columnWidth}}
-      pager: ""
       # If true, Lazygit will use whatever pager is specified in `$GIT_PAGER`, `$PAGER`, or your *git config*. If the pager ends with something like ` | less` we will strip that part out, because less doesn't play nice with our rendering approach. If the custom pager uses less under the hood, that will also break rendering (hence the `--paging=never` flag for the `delta` pager).
       useConfig: false
-      # e.g. 'difft --color=always'
-      externalDiffCommand: ""
+      type: rawGit
   # Config relating to committing
   commit:
     # If true, pass '--signoff' flag when committing
@@ -265,13 +259,11 @@ os:
   # nvim instance: it closes the lazygit float and opens the file in the
   # previous window. See _G.LazygitEdit in lua/plugins/git.lua.
   edit: >-
-    f={{filename}}; case "$f" in /*) ;; *) f="$PWD/$f" ;; esac;
-    nvim --server "$NVIM" --remote-expr "v:lua.LazygitEdit('$(printf '%s' "$f" | sed "s/'/''/g")', 0)" >/dev/null
+    f={{filename}}; case "$f" in /*) ;; *) f="$PWD/$f" ;; esac; nvim --server "$NVIM" --remote-expr "v:lua.LazygitEdit('$(printf '%s' "$f" | sed "s/'/''/g")', 0)" >/dev/null
   # Command for editing a file at a given line number. Should contain
   # "{{filename}}", and may optionally contain "{{line}}".
   editAtLine: >-
-    f={{filename}}; case "$f" in /*) ;; *) f="$PWD/$f" ;; esac;
-    nvim --server "$NVIM" --remote-expr "v:lua.LazygitEdit('$(printf '%s' "$f" | sed "s/'/''/g")', {{line}})" >/dev/null
+    f={{filename}}; case "$f" in /*) ;; *) f="$PWD/$f" ;; esac; nvim --server "$NVIM" --remote-expr "v:lua.LazygitEdit('$(printf '%s' "$f" | sed "s/'/''/g")', {{line}})" >/dev/null
   # Don't suspend lazygit while the edit command runs (it returns immediately).
   editInTerminal: false
   # Same as EditAtLine, except that the command needs to wait until the
@@ -395,6 +387,7 @@ keybinding:
     increaseRenameSimilarityThreshold: )
     decreaseRenameSimilarityThreshold: (
     openDiffTool: <c-t>
+    newWorktree: w
   status:
     checkForUpdate: u
     recentRepos: <enter>
@@ -433,8 +426,6 @@ keybinding:
     setUpstream: u
     fetchRemote: f
     sortOrder: s
-  worktrees:
-    viewWorktreeOptions: w
   commits:
     squashDown: s
     renameCommit: r
@@ -454,7 +445,7 @@ keybinding:
     markCommitAsBaseForRebase: B
     tagCommit: T
     checkoutCommit: <space>
-    resetCherryPick: <c-R>
+    resetCherryPick: <c-r>
     copyCommitAttributeToClipboard: "y"
     openLogMenu: <c-l>
     openInBrowser: o
