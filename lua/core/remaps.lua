@@ -14,5 +14,6 @@ end, { desc = 'Split vertically and move focus' })
 vim.keymap.set('v', 'y', function()
   vim.cmd('normal! y')
   local content = vim.fn.getreg('"')
-  vim.fn.system('tmux load-buffer -', content)
+  -- -w also forwards the buffer to the outer terminal (the jumper's tmux) via OSC 52
+  vim.fn.system('tmux load-buffer -w -', content)
 end)
